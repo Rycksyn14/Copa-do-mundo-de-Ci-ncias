@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Copa 2026 · Ciência em Campo</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--gd:#061810;--gm:#0d4a1f;--gb:#22c55e;--gold:#fbbf24;--gold2:#d97706;--goldb:#fef08a;--white:#f9fafb;--ink:#0d1117;--r:18px;}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;font-family:'Nunito',sans-serif;background:#000;color:#fff;overflow-x:hidden;}
+ 
+/* ===== STADIUM BACKGROUND ===== */
+#stadium-wrap{position:fixed;inset:0;z-index:0;}
+#stadium-svg{width:100%;height:100%;display:block;}
+ 
+/* Crowd animation in SVG */
+.fan-body{transform-origin:50% 100%;animation:fanIdle 3s ease-in-out infinite;}
+.fan-arm-l{transform-origin:100% 0;animation:armIdle 3s ease-in-out infinite;}
+.fan-arm-r{transform-origin:0% 0;animation:armIdle 3s ease-in-out infinite;}
+@keyframes fanIdle{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.04)}}
+@keyframes armIdle{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-5deg)}}
+ 
+.fan-body.wave{animation:fanWave 0.5s ease forwards!important;}
+.fan-arm-l.wave{animation:armWaveL 0.5s ease forwards!important;}
+.fan-arm-r.wave{animation:armWaveR 0.5s ease forwards!important;}
+@keyframes fanWave{0%{transform:scaleY(1)}30%{transform:scaleY(1.5) translateY(-6px)}70%{transform:scaleY(1.3) translateY(-4px)}100%{transform:scaleY(1)}}
+@keyframes armWaveL{0%{transform:rotate(0)}30%{transform:rotate(-80deg) translateY(-8px)}100%{transform:rotate(0)}}
+@keyframes armWaveR{0%{transform:rotate(0)}30%{transform:rotate(80deg) translateY(-8px)}100%{transform:rotate(0)}}
+ 
+.fan-body.gol{animation:fanGol 0.7s ease forwards!important;}
+.fan-arm-l.gol{animation:armGolL 0.7s ease forwards!important;}
+.fan-arm-r.gol{animation:armGolR 0.7s ease forwards!important;}
+@keyframes fanGol{0%{transform:scaleY(1)}20%{transform:scaleY(1.8) translateY(-10px)}50%{transform:scaleY(1.6) translateY(-8px)}80%{transform:scaleY(1.4) translateY(-5px)}100%{transform:scaleY(1)}}
+@keyframes armGolL{0%{transform:rotate(0)}25%{transform:rotate(-140deg) translateY(-14px)}60%{transform:rotate(-120deg)}100%{transform:rotate(0)}}
+@keyframes armGolR{0%{transform:rotate(0)}25%{transform:rotate(140deg) translateY(-14px)}60%{transform:rotate(120deg)}100%{transform:rotate(0)}}
+ 
+/* ===== GOL OVERLAY ===== */
+#gol-overlay{position:fixed;inset:0;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .1s;}
+#gol-overlay.show{opacity:1;}
+.gol-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 50%,rgba(34,197,94,.55) 0%,rgba(0,0,0,.3) 100%);}
+.gol-text-main{position:relative;font-family:'Bebas Neue',cursive;font-size:clamp(100px,22vw,200px);letter-spacing:14px;color:#fff;text-shadow:0 0 80px #22c55e,0 0 160px #fbbf24;transform:scale(0);transition:transform .25s cubic-bezier(.34,1.56,.64,1);}
+#gol-overlay.show .gol-text-main{transform:scale(1);}
+.gol-sub{position:relative;font-family:'Bebas Neue',cursive;font-size:clamp(24px,5vw,42px);letter-spacing:8px;color:var(--gold);text-shadow:0 0 30px rgba(251,191,36,.8);margin-top:-10px;transform:translateY(20px);opacity:0;transition:all .3s .15s;}
+#gol-overlay.show .gol-sub{transform:translateY(0);opacity:1;}
+ 
+/* ===== SCOREBOARD PANEL ===== */
+#scoreboard{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:10px 20px;background:linear-gradient(180deg,rgba(0,0,0,.85) 0%,rgba(0,0,0,.4) 100%);backdrop-filter:blur(6px);}
+.sb-score{font-family:'Bebas Neue',cursive;font-size:32px;color:var(--gold);line-height:1;text-shadow:0 0 20px rgba(251,191,36,.5);}
+.sb-score label{font-size:10px;display:block;color:rgba(255,255,255,.5);letter-spacing:2px;text-transform:uppercase;}
+.sb-lives{display:flex;gap:6px;align-items:center;}
+.heart{font-size:20px;transition:all .3s;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5));}
+.heart.lost{opacity:.12;transform:scale(.55) rotate(45deg);}
+.sb-q{font-family:'Bebas Neue',cursive;font-size:32px;color:rgba(255,255,255,.4);text-align:right;line-height:1;}
+.sb-q label{font-size:10px;display:block;color:rgba(255,255,255,.35);letter-spacing:2px;text-transform:uppercase;}
+.prog-track{height:5px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;flex:1;margin:0 16px;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--gb),var(--gold));border-radius:10px;transition:width .6s cubic-bezier(.4,0,.2,1);}
+ 
+/* ===== SOUND BTN ===== */
+#btn-sound{position:fixed;top:12px;right:16px;z-index:200;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.2);border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;backdrop-filter:blur(8px);}
+#btn-sound:hover{transform:scale(1.12);}
+ 
+/* ===== APP LAYER ===== */
+#app{position:relative;z-index:10;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:80px 16px 260px;}
+.screen{display:none;width:100%;max-width:720px;flex-direction:column;align-items:center;}
+.screen.active{display:flex;animation:scIn .45s cubic-bezier(.34,1.56,.64,1);}
+@keyframes scIn{from{opacity:0;transform:translateY(28px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+ 
+/* ===== HOME ===== */
+.badge-top{display:inline-flex;align-items:center;gap:8px;background:rgba(251,191,36,.15);border:1.5px solid rgba(251,191,36,.4);border-radius:50px;padding:7px 18px;font-size:12px;font-weight:900;color:var(--gold);letter-spacing:2.5px;text-transform:uppercase;margin-bottom:18px;}
+.trophy-big{font-size:90px;display:block;margin:0 auto 6px;animation:tFloat 2s ease-in-out infinite alternate;filter:drop-shadow(0 8px 30px rgba(251,191,36,.6));}
+@keyframes tFloat{from{transform:translateY(0) rotate(-4deg)}to{transform:translateY(-14px) rotate(4deg)}}
+.title-main{font-family:'Bebas Neue',cursive;font-size:clamp(56px,12vw,96px);line-height:.85;letter-spacing:3px;background:linear-gradient(150deg,#fff 10%,var(--goldb) 50%,var(--gold) 80%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;filter:drop-shadow(0 4px 20px rgba(251,191,36,.4));}
+.title-sub{font-family:'Bebas Neue',cursive;font-size:clamp(18px,4vw,28px);letter-spacing:7px;color:rgba(255,255,255,.5);margin-bottom:24px;}
+.intro-box{background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.12);border-radius:var(--r);padding:24px;text-align:center;margin-bottom:22px;backdrop-filter:blur(18px);position:relative;overflow:hidden;}
+.intro-box::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+.intro-box h2{font-family:'Bebas Neue',cursive;font-size:28px;color:var(--gold);letter-spacing:2px;margin-bottom:10px;}
+.intro-box p{font-size:15px;line-height:1.75;color:rgba(255,255,255,.84);font-weight:700;}
+.intro-box p strong{color:#fff;}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px;}
+.stat-box{background:rgba(255,255,255,.06);border-radius:12px;padding:12px 6px;text-align:center;}
+.stat-num{font-family:'Bebas Neue',cursive;font-size:32px;color:var(--gold);line-height:1;}
+.stat-lbl{font-size:10px;color:rgba(255,255,255,.45);font-weight:800;text-transform:uppercase;letter-spacing:1px;}
+ 
+/* SQUAD SCROLL */
+.squad-sec{width:100%;margin-bottom:22px;}
+.squad-title{font-family:'Bebas Neue',cursive;font-size:22px;color:var(--gold);letter-spacing:2px;margin-bottom:10px;text-align:center;}
+.squad-scroll{display:flex;gap:9px;overflow-x:auto;padding:4px 4px 12px;scrollbar-width:thin;scrollbar-color:rgba(251,191,36,.3) transparent;}
+.squad-scroll::-webkit-scrollbar{height:4px;}
+.squad-scroll::-webkit-scrollbar-thumb{background:rgba(251,191,36,.35);border-radius:10px;}
+.p-card{flex-shrink:0;width:86px;background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.12);border-radius:12px;overflow:hidden;text-align:center;cursor:pointer;transition:transform .2s,border-color .2s;backdrop-filter:blur(10px);}
+.p-card:hover{transform:scale(1.08);border-color:rgba(251,191,36,.5);}
+.p-card.featured{border-color:var(--gold);box-shadow:0 0 18px rgba(251,191,36,.35);}
+.p-img{width:86px;height:86px;object-fit:cover;object-position:top center;display:block;background:rgba(10,46,20,.8);}
+.p-placeholder{width:86px;height:86px;display:flex;align-items:center;justify-content:center;font-size:34px;background:rgba(10,46,20,.8);}
+.p-name{font-size:9px;font-weight:900;color:rgba(255,255,255,.9);padding:4px 3px 2px;line-height:1.2;text-transform:uppercase;letter-spacing:.4px;}
+.p-club{font-size:8px;color:rgba(251,191,36,.8);padding:0 3px 2px;font-weight:700;}
+.p-pos{font-size:8px;color:rgba(255,255,255,.4);padding:0 3px 4px;text-transform:uppercase;}
+ 
+.btn-start{font-family:'Bebas Neue',cursive;font-size:28px;letter-spacing:3px;color:var(--ink);background:linear-gradient(135deg,var(--goldb),var(--gold),var(--gold2));border:none;border-radius:70px;padding:16px 54px;cursor:pointer;box-shadow:0 6px 0 var(--gold2),0 14px 40px rgba(251,191,36,.3);transition:all .12s;position:relative;overflow:hidden;}
+.btn-start::before{content:'';position:absolute;top:0;left:-100%;width:60%;height:100%;background:rgba(255,255,255,.3);transform:skewX(-20deg);animation:bShine 2.5s ease-in-out infinite;}
+@keyframes bShine{0%,100%{left:-100%}50%{left:150%}}
+.btn-start:hover{transform:translateY(-3px);box-shadow:0 9px 0 var(--gold2),0 18px 50px rgba(251,191,36,.45);}
+.btn-start:active{transform:translateY(3px);box-shadow:0 3px 0 var(--gold2);}
+ 
+/* ===== QUIZ ===== */
+.theme-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.12);border-radius:30px;padding:6px 14px;font-size:11px;font-weight:900;color:rgba(255,255,255,.7);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px;align-self:flex-start;backdrop-filter:blur(10px);}
+.t-dot{width:8px;height:8px;border-radius:50%;animation:pdot 1.2s ease-in-out infinite;}
+@keyframes pdot{0%,100%{transform:scale(1)}50%{transform:scale(1.6)}}
+ 
+/* PLAYER FEATURE CARD */
+.player-feature{width:100%;display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:14px 18px;margin-bottom:12px;backdrop-filter:blur(16px);position:relative;overflow:hidden;}
+.player-feature::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--ptc,var(--gold));}
+.player-feature-img{width:58px;height:58px;border-radius:50%;object-fit:cover;object-position:top;border:2.5px solid var(--ptc,var(--gold));flex-shrink:0;background:rgba(10,46,20,.8);}
+.player-feature-placeholder{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;border:2.5px solid var(--ptc,var(--gold));flex-shrink:0;background:rgba(10,46,20,.8);}
+.player-feature-info{flex:1;}
+.player-feature-name{font-size:14px;font-weight:900;color:#fff;margin-bottom:2px;}
+.player-feature-club{font-size:11px;color:rgba(255,255,255,.55);font-weight:700;}
+.player-feature-scenario{font-size:12.5px;line-height:1.65;color:rgba(255,255,255,.72);font-weight:700;margin-top:6px;}
+.player-feature-scenario strong{color:#fff;}
+ 
+/* Q CARD */
+.q-card{width:100%;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.12);border-radius:var(--r);overflow:hidden;backdrop-filter:blur(18px);margin-bottom:12px;position:relative;animation:cardSlide .4s ease;}
+@keyframes cardSlide{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:translateX(0)}}
+.q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--tc,var(--gold));}
+.q-text{padding:18px 20px 16px;}
+.q-text p{font-size:18px;font-weight:900;line-height:1.5;color:#fff;}
+ 
+/* OPTS */
+.opts{width:100%;display:flex;flex-direction:column;gap:9px;margin-bottom:16px;}
+.opt{display:flex;align-items:center;gap:13px;background:rgba(0,0,0,.5);border:1.5px solid rgba(255,255,255,.1);border-radius:14px;padding:13px 16px;cursor:pointer;text-align:left;width:100%;transition:all .18s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden;backdrop-filter:blur(10px);}
+.opt:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);transform:translateX(5px) scale(1.01);}
+.opt:disabled{cursor:default;}
+.opt-letter{font-family:'Bebas Neue',cursive;font-size:17px;min-width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);color:rgba(255,255,255,.55);flex-shrink:0;transition:all .2s;}
+.opt-text{font-size:14.5px;font-weight:800;color:rgba(255,255,255,.88);line-height:1.4;flex:1;}
+.opt-emoji{font-size:20px;flex-shrink:0;opacity:0;transform:scale(0) rotate(-20deg);transition:all .3s cubic-bezier(.34,1.56,.64,1);}
+.opt.correct{background:rgba(34,197,94,.22);border-color:#22c55e;animation:cBounce .5s cubic-bezier(.34,1.56,.64,1);}
+.opt.correct .opt-letter{background:#22c55e;border-color:#22c55e;color:#fff;}
+.opt.correct .opt-emoji{opacity:1;transform:scale(1) rotate(0);}
+.opt.wrong{background:rgba(239,68,68,.18);border-color:#ef4444;animation:wShake .4s ease;}
+.opt.wrong .opt-letter{background:#ef4444;border-color:#ef4444;color:#fff;}
+.opt.wrong .opt-emoji{opacity:1;transform:scale(1) rotate(0);}
+@keyframes cBounce{0%{transform:scale(1)}40%{transform:scale(1.04) translateX(5px)}100%{transform:scale(1) translateX(5px)}}
+@keyframes wShake{0%,100%{transform:translateX(5px)}25%{transform:translateX(-3px)}75%{transform:translateX(9px)}}
+ 
+/* FEEDBACK */
+.feedback{width:100%;border-radius:14px;padding:14px 17px;margin-bottom:14px;display:none;align-items:flex-start;gap:11px;animation:slideUp .3s ease;}
+.feedback.show{display:flex;}
+.feedback.correct{background:rgba(34,197,94,.14);border:1.5px solid rgba(34,197,94,.45);}
+.feedback.wrong{background:rgba(239,68,68,.1);border:1.5px solid rgba(239,68,68,.35);}
+.fb-icon{font-size:24px;flex-shrink:0;}
+.fb-title{font-size:13px;font-weight:900;color:#fff;margin-bottom:3px;}
+.fb-body{font-size:12.5px;color:rgba(255,255,255,.8);line-height:1.65;font-weight:700;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+ 
+.btn-next{font-family:'Bebas Neue',cursive;font-size:22px;letter-spacing:2px;color:var(--ink);background:linear-gradient(135deg,var(--goldb),var(--gold));border:none;border-radius:60px;padding:13px 46px;cursor:pointer;box-shadow:0 5px 0 var(--gold2);transition:all .12s;display:none;align-self:center;}
+.btn-next.show{display:block;animation:popIn .35s cubic-bezier(.34,1.56,.64,1);}
+@keyframes popIn{from{transform:scale(.5) translateY(20px);opacity:0}to{transform:scale(1);opacity:1}}
+.btn-next:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--gold2);}
+ 
+/* SCORE POPUP */
+.score-popup{position:fixed;top:28%;left:50%;transform:translate(-50%,-50%) scale(0);font-family:'Bebas Neue',cursive;font-size:70px;color:var(--gold);text-shadow:0 0 40px rgba(251,191,36,.9);z-index:999;pointer-events:none;animation:sFl 1.2s ease forwards;}
+@keyframes sFl{0%{transform:translate(-50%,-50%) scale(0);opacity:1}30%{transform:translate(-50%,-75%) scale(1.2);opacity:1}100%{transform:translate(-50%,-120%) scale(.8);opacity:0}}
+ 
+.miss-flash{position:fixed;inset:0;z-index:490;pointer-events:none;animation:mFlash .6s ease forwards;}
+@keyframes mFlash{0%{background:rgba(239,68,68,0)}20%{background:rgba(239,68,68,.22)}100%{background:rgba(239,68,68,0)}}
+ 
+.ball-trail{position:fixed;pointer-events:none;z-index:997;font-size:34px;animation:bShoot var(--dur,.8s) ease-in forwards;}
+@keyframes bShoot{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}100%{transform:translate(var(--tx,200px),var(--ty,-200px)) rotate(540deg) scale(.3);opacity:0}}
+ 
+.cfp{position:fixed;pointer-events:none;z-index:998;animation:cFall var(--d,3s) ease-in forwards var(--dl,0s);}
+@keyframes cFall{0%{transform:translateY(-20px) rotate(0);opacity:1}100%{transform:translateY(110vh) rotate(var(--r,720deg));opacity:0}}
+ 
+/* RESULT */
+.result-header{text-align:center;padding:28px 0 16px;}
+.r-icon{font-size:88px;display:block;animation:iBob 1.4s ease-in-out infinite alternate;filter:drop-shadow(0 8px 24px rgba(251,191,36,.5));margin-bottom:4px;}
+@keyframes iBob{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-14px) rotate(5deg)}}
+.r-title{font-family:'Bebas Neue',cursive;font-size:clamp(36px,8vw,56px);letter-spacing:3px;background:linear-gradient(145deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.r-sub{font-size:15px;color:rgba(255,255,255,.6);font-weight:800;}
+.score-card{width:100%;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.12);border-radius:var(--r);padding:26px;backdrop-filter:blur(18px);margin-bottom:16px;text-align:center;position:relative;overflow:hidden;}
+.score-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--gb),var(--gold),var(--gb));}
+.score-big{font-family:'Bebas Neue',cursive;font-size:86px;background:linear-gradient(145deg,#fff,var(--gold));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;}
+.score-max{font-size:13px;color:rgba(255,255,255,.4);font-weight:800;margin-bottom:12px;}
+.stars-row{font-size:44px;letter-spacing:8px;margin:6px 0 12px;display:block;}
+.result-msg{font-size:15px;font-weight:800;color:rgba(255,255,255,.84);line-height:1.65;}
+.systems-grid{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:16px;}
+.sys-card{background:rgba(0,0,0,.55);border:1.5px solid rgba(255,255,255,.1);border-radius:13px;padding:13px;display:flex;align-items:center;gap:9px;backdrop-filter:blur(10px);}
+.sys-icon{font-size:26px;flex-shrink:0;}
+.sys-name{font-size:10px;font-weight:900;color:rgba(255,255,255,.7);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+.sys-bar-track{background:rgba(0,0,0,.4);border-radius:6px;height:6px;overflow:hidden;}
+.sys-bar-fill{height:100%;border-radius:6px;transition:width 1s cubic-bezier(.4,0,.2,1) .3s;}
+ 
+.score-bump{animation:sBump .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes sBump{0%{transform:scale(1)}50%{transform:scale(1.35)}100%{transform:scale(1)}}
+@media(max-width:500px){.systems-grid{grid-template-columns:1fr}.q-text p{font-size:15.5px}.opt-text{font-size:13px}}
+</style>
+</head>
+<body>
+ 
+<!-- ============================================================
+     STADIUM SVG BACKGROUND — campo + arquibancadas + torcida
+     ============================================================ -->
+<div id="stadium-wrap">
+<svg id="stadium-svg" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="skyGrad" cx="50%" cy="0%" r="80%">
+      <stop offset="0%" stop-color="#0a2218"/>
+      <stop offset="100%" stop-color="#000"/>
+    </radialGradient>
+    <radialGradient id="fieldGrad" cx="50%" cy="50%" r="60%">
+      <stop offset="0%" stop-color="#1a6b35"/>
+      <stop offset="100%" stop-color="#0d4a1f"/>
+    </radialGradient>
+    <radialGradient id="spotlightL" cx="25%" cy="0%" r="50%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity=".12"/>
+      <stop offset="100%" stop-color="#fef9c3" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spotlightR" cx="75%" cy="0%" r="50%">
+      <stop offset="0%" stop-color="#fef9c3" stop-opacity=".1"/>
+      <stop offset="100%" stop-color="#fef9c3" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="blur1"><feGaussianBlur stdDeviation="1"/></filter>
+  </defs>
+ 
+  <!-- Sky -->
+  <rect width="1400" height="900" fill="url(#skyGrad)"/>
+  <!-- Spotlights glow -->
+  <rect width="1400" height="900" fill="url(#spotlightL)" opacity=".8"/>
+  <rect width="1400" height="900" fill="url(#spotlightR)" opacity=".8"/>
+ 
+  <!-- ---- STAND STRUCTURE ---- -->
+  <!-- Left stand -->
+  <polygon points="0,0 320,0 380,550 0,550" fill="#1a1a1a"/>
+  <!-- Right stand -->
+  <polygon points="1400,0 1080,0 1020,550 1400,550" fill="#1a1a1a"/>
+  <!-- Top stand -->
+  <polygon points="0,0 1400,0 1300,300 100,300" fill="#222"/>
+ 
+  <!-- Stand texture lines left -->
+  <g opacity=".3" stroke="#333" stroke-width="1">
+    <line x1="0" y1="60" x2="365" y2="60"/><line x1="0" y1="120" x2="370" y2="120"/>
+    <line x1="0" y1="180" x2="375" y2="180"/><line x1="0" y1="240" x2="378" y2="240"/>
+    <line x1="0" y1="300" x2="379" y2="300"/><line x1="0" y1="360" x2="380" y2="360"/>
+    <line x1="0" y1="420" x2="380" y2="420"/><line x1="0" y1="480" x2="380" y2="480"/>
+  </g>
+  <!-- Stand texture lines right -->
+  <g opacity=".3" stroke="#333" stroke-width="1">
+    <line x1="1400" y1="60" x2="1035" y2="60"/><line x1="1400" y1="120" x2="1030" y2="120"/>
+    <line x1="1400" y1="180" x2="1025" y2="180"/><line x1="1400" y1="240" x2="1022" y2="240"/>
+    <line x1="1400" y1="300" x2="1021" y2="300"/><line x1="1400" y1="360" x2="1020" y2="360"/>
+    <line x1="1400" y1="420" x2="1020" y2="420"/><line x1="1400" y1="480" x2="1020" y2="480"/>
+  </g>
+  <!-- Top stand texture -->
+  <g opacity=".25" stroke="#444" stroke-width="1">
+    <line x1="100" y1="60" x2="1300" y2="60"/><line x1="80" y1="120" x2="1320" y2="120"/>
+    <line x1="60" y1="180" x2="1340" y2="180"/><line x1="40" y1="240" x2="1360" y2="240"/>
+  </g>
+ 
+  <!-- ---- CROWD ROWS ---- (generated by JS into <g id="crowd-group">) ---- -->
+  <g id="crowd-group"></g>
+ 
+  <!-- ---- FIELD ---- -->
+  <!-- Field base -->
+  <ellipse cx="700" cy="720" rx="680" ry="200" fill="url(#fieldGrad)"/>
+ 
+  <!-- Field stripes (alternating dark/light green) -->
+  <g opacity=".4">
+    <ellipse cx="700" cy="720" rx="620" ry="180" fill="none" stroke="#1a6b35" stroke-width="40"/>
+    <ellipse cx="700" cy="720" rx="540" ry="160" fill="none" stroke="#145a2a" stroke-width="40"/>
+    <ellipse cx="700" cy="720" rx="460" ry="140" fill="none" stroke="#1a6b35" stroke-width="40"/>
+    <ellipse cx="700" cy="720" rx="380" ry="120" fill="none" stroke="#145a2a" stroke-width="40"/>
+    <ellipse cx="700" cy="720" rx="300" ry="100" fill="none" stroke="#1a6b35" stroke-width="40"/>
+  </g>
+ 
+  <!-- Field markings (white lines) -->
+  <!-- Boundary -->
+  <ellipse cx="700" cy="720" rx="640" ry="188" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.5"/>
+  <!-- Center circle -->
+  <ellipse cx="700" cy="710" rx="130" ry="55" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="2"/>
+  <!-- Center line -->
+  <line x1="60" y1="710" x2="1340" y2="710" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+  <!-- Center spot -->
+  <circle cx="700" cy="710" r="5" fill="rgba(255,255,255,.35)"/>
+  <!-- Goal areas left -->
+  <path d="M60,660 L60,760 L220,760 L220,660 Z" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+  <path d="M60,680 L60,740 L140,740 L140,680 Z" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1.5"/>
+  <!-- Goal areas right -->
+  <path d="M1340,660 L1340,760 L1180,760 L1180,660 Z" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="2"/>
+  <path d="M1340,680 L1340,740 L1260,740 L1260,680 Z" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="1.5"/>
+ 
+  <!-- ---- GOALS ---- -->
+  <!-- Goal left -->
+  <g opacity=".7">
+    <rect x="20" y="675" width="40" height="70" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <line x1="20" y1="675" x2="60" y2="675" stroke="#fff" stroke-width="2.5"/>
+    <!-- Net lines -->
+    <g stroke="rgba(255,255,255,.3)" stroke-width="0.8">
+      <line x1="25" y1="675" x2="25" y2="745"/><line x1="32" y1="675" x2="32" y2="745"/>
+      <line x1="39" y1="675" x2="39" y2="745"/><line x1="46" y1="675" x2="46" y2="745"/>
+      <line x1="20" y1="683" x2="60" y2="683"/><line x1="20" y1="691" x2="60" y2="691"/>
+      <line x1="20" y1="699" x2="60" y2="699"/><line x1="20" y1="707" x2="60" y2="707"/>
+      <line x1="20" y1="715" x2="60" y2="715"/><line x1="20" y1="723" x2="60" y2="723"/>
+      <line x1="20" y1="731" x2="60" y2="731"/><line x1="20" y1="739" x2="60" y2="739"/>
+    </g>
+  </g>
+  <!-- Goal right -->
+  <g opacity=".7">
+    <rect x="1340" y="675" width="40" height="70" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <line x1="1340" y1="675" x2="1380" y2="675" stroke="#fff" stroke-width="2.5"/>
+    <g stroke="rgba(255,255,255,.3)" stroke-width="0.8">
+      <line x1="1345" y1="675" x2="1345" y2="745"/><line x1="1352" y1="675" x2="1352" y2="745"/>
+      <line x1="1359" y1="675" x2="1359" y2="745"/><line x1="1366" y1="675" x2="1366" y2="745"/>
+      <line x1="1373" y1="675" x2="1373" y2="745"/>
+      <line x1="1340" y1="683" x2="1380" y2="683"/><line x1="1340" y1="691" x2="1380" y2="691"/>
+      <line x1="1340" y1="699" x2="1380" y2="699"/><line x1="1340" y1="707" x2="1380" y2="707"/>
+      <line x1="1340" y1="715" x2="1380" y2="715"/><line x1="1340" y1="723" x2="1380" y2="723"/>
+      <line x1="1340" y1="731" x2="1380" y2="731"/><line x1="1340" y1="739" x2="1380" y2="739"/>
+    </g>
+  </g>
+ 
+  <!-- Floodlights -->
+  <!-- Top-left -->
+  <line x1="80" y1="0" x2="80" y2="60" stroke="#888" stroke-width="8"/>
+  <rect x="50" y="55" width="60" height="12" rx="3" fill="#aaa"/>
+  <g filter="url(#blur3)" opacity=".5">
+    <line x1="80" y1="67" x2="200" y2="350" stroke="#fef9c3" stroke-width="3"/>
+    <line x1="80" y1="67" x2="180" y2="400" stroke="#fef9c3" stroke-width="2"/>
+    <line x1="80" y1="67" x2="160" y2="450" stroke="#fef9c3" stroke-width="1.5"/>
+  </g>
+  <!-- Top-right -->
+  <line x1="1320" y1="0" x2="1320" y2="60" stroke="#888" stroke-width="8"/>
+  <rect x="1290" y="55" width="60" height="12" rx="3" fill="#aaa"/>
+  <g filter="url(#blur3)" opacity=".5">
+    <line x1="1320" y1="67" x2="1200" y2="350" stroke="#fef9c3" stroke-width="3"/>
+    <line x1="1320" y1="67" x2="1220" y2="400" stroke="#fef9c3" stroke-width="2"/>
+    <line x1="1320" y1="67" x2="1240" y2="450" stroke="#fef9c3" stroke-width="1.5"/>
+  </g>
+ 
+  <!-- Banner Brasil -->
+  <rect x="560" y="295" width="280" height="40" rx="6" fill="#009c3b" opacity=".85"/>
+  <text x="700" y="321" text-anchor="middle" font-family="'Bebas Neue',sans-serif" font-size="22" fill="#ffdf00" letter-spacing="4">🇧🇷 BRASIL 2026 🇧🇷</text>
+ 
+  <!-- Vignette overlay to darken edges -->
+  <radialGradient id="vig" cx="50%" cy="50%" r="70%">
+    <stop offset="40%" stop-color="transparent"/>
+    <stop offset="100%" stop-color="rgba(0,0,0,.65)"/>
+  </radialGradient>
+  <rect width="1400" height="900" fill="url(#vig)"/>
+</svg>
+</div>
+ 
+<!-- GOL OVERLAY -->
+<div id="gol-overlay">
+  <div class="gol-bg"></div>
+  <div class="gol-text-main">GOL!</div>
+  <div class="gol-sub" id="gol-sub-text">BRASIL! 🇧🇷⚽</div>
+</div>
+ 
+<!-- SCOREBOARD -->
+<div id="scoreboard" style="display:none;">
+  <div class="sb-score"><label>Pontuação</label><span id="score-num">0</span></div>
+  <div class="sb-lives" id="lives-wrap"></div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="sb-q"><label>Pergunta</label><span id="q-counter">1/10</span></div>
+</div>
+ 
+<button id="btn-sound">🔊</button>
+ 
+<!-- APP -->
+<div id="app">
+ 
+  <!-- HOME -->
+  <div class="screen active" id="s-home">
+    <div style="text-align:center;padding:20px 0 0;">
+      <div class="badge-top">🌎 FIFA World Cup 2026</div>
+      <span class="trophy-big">🏆</span>
+      <div class="title-main">COPA 2026</div>
+      <div class="title-sub">Ciência em Campo</div>
+    </div>
+    <div class="squad-sec">
+      <div class="squad-title">⚽ Convocados — Seleção Brasileira 2026</div>
+      <div class="squad-scroll" id="squad-scroll"></div>
+    </div>
+    <div class="intro-box">
+      <h2>🔬 Missão Científica</h2>
+      <p>Você é o <strong>cientista oficial da seleção!</strong><br>
+      Responda sobre o <strong>corpo humano no futebol</strong> e leve o Brasil ao título!</p>
+      <div class="stats-row">
+        <div class="stat-box"><div class="stat-num">10</div><div class="stat-lbl">Perguntas</div></div>
+        <div class="stat-box"><div class="stat-num">5</div><div class="stat-lbl">Sistemas</div></div>
+        <div class="stat-box"><div class="stat-num">⭐⭐⭐</div><div class="stat-lbl">Estrelas</div></div>
+      </div>
+    </div>
+    <button class="btn-start" onclick="startGame()">⚽ &nbsp;INICIAR MISSÃO</button>
+  </div>
+ 
+  <!-- QUIZ -->
+  <div class="screen" id="s-quiz">
+    <div class="theme-badge"><span class="t-dot" id="t-dot"></span><span id="theme-lbl">Sistema Cardiovascular</span></div>
+    <div class="player-feature" id="player-feature" style="--ptc:#fbbf24">
+      <div id="pf-img-wrap"></div>
+      <div class="player-feature-info">
+        <div class="player-feature-name" id="pf-name">Bruno Guimarães</div>
+        <div class="player-feature-club" id="pf-club">Newcastle · MEI</div>
+        <div class="player-feature-scenario" id="pf-scenario"></div>
+      </div>
+    </div>
+    <div class="q-card" id="q-card" style="--tc:#fbbf24">
+      <div class="q-text"><p id="q-text"></p></div>
+    </div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="feedback">
+      <div class="fb-icon" id="fb-icon"></div>
+      <div><div class="fb-title" id="fb-title"></div><div class="fb-body" id="fb-body"></div></div>
+    </div>
+    <button class="btn-next" id="btn-next">Próxima ➡</button>
+  </div>
+ 
+  <!-- RESULT -->
+  <div class="screen" id="s-result">
+    <div class="result-header">
+      <span class="r-icon" id="r-icon">🏆</span>
+      <div class="r-title" id="r-title">Parabéns!</div>
+      <div class="r-sub" id="r-sub">Você é incrível!</div>
+    </div>
+    <div class="score-card">
+      <div class="score-big" id="r-pts">0</div>
+      <div class="score-max" id="r-max">de 1000 pontos</div>
+      <span class="stars-row" id="r-stars">⭐⭐⭐</span>
+      <div class="result-msg" id="r-msg"></div>
+    </div>
+    <div class="systems-grid" id="systems-grid"></div>
+    <button class="btn-start" onclick="restart()" style="margin-top:6px">🔄 &nbsp;JOGAR NOVAMENTE</button>
+  </div>
+ 
+</div>
+ 
+<script>
+// ============================================================
+// SQUAD DATA — 26 convocados Copa do Mundo 2026
+// Fotos via Wikipedia Wikimedia Commons (domínio público/CC)
+// ============================================================
+const SQUAD = [
+  {name:'Alisson',club:'Liverpool',pos:'GK',emoji:'🧤',color:'#ef4444',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Alisson_Becker_2019.jpg/220px-Alisson_Becker_2019.jpg'},
+  {name:'Ederson',club:'Fenerbahçe',pos:'GK',emoji:'🧤',color:'#ef4444',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Ederson_Man_City_%28cropped%29.jpg/220px-Ederson_Man_City_%28cropped%29.jpg'},
+  {name:'Weverton',club:'Grêmio',pos:'GK',emoji:'🧤',color:'#ef4444',photo:''},
+  {name:'Marquinhos',club:'PSG',pos:'ZAG',emoji:'🛡️',color:'#3b82f6',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Marquinhos_2019.jpg/220px-Marquinhos_2019.jpg'},
+  {name:'Gabriel Mag.',club:'Arsenal',pos:'ZAG',emoji:'🛡️',color:'#3b82f6',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/2/21/Gabriel_Magalh%C3%A3es_2023_%28cropped%29.jpg/220px-Gabriel_Magalh%C3%A3es_2023_%28cropped%29.jpg'},
+  {name:'Bremer',club:'Juventus',pos:'ZAG',emoji:'🛡️',color:'#3b82f6',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/Gleison_Bremer_2022.jpg/220px-Gleison_Bremer_2022.jpg'},
+  {name:'Ibañez',club:'Al Ahli',pos:'ZAG',emoji:'🛡️',color:'#3b82f6',photo:''},
+  {name:'Léo Pereira',club:'Flamengo',pos:'ZAG',emoji:'🛡️',color:'#3b82f6',photo:''},
+  {name:'Wesley',club:'Roma',pos:'LAT',emoji:'🏃',color:'#06b6d4',photo:''},
+  {name:'Alex Sandro',club:'Flamengo',pos:'LAT',emoji:'🏃',color:'#06b6d4',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Alex_Sandro_2019_%28cropped%29.jpg/220px-Alex_Sandro_2019_%28cropped%29.jpg'},
+  {name:'Douglas Santos',club:'Zenit',pos:'LAT',emoji:'🏃',color:'#06b6d4',photo:''},
+  {name:'Danilo',club:'Flamengo',pos:'LAT',emoji:'🏃',color:'#06b6d4',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e8/Danilo_Brazil_2022_%28cropped%29.jpg/220px-Danilo_Brazil_2022_%28cropped%29.jpg'},
+  {name:'Casemiro',club:'Man. United',pos:'MEI',emoji:'⚡',color:'#f97316',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c9/Casemiro_2022_%28cropped%29.jpg/220px-Casemiro_2022_%28cropped%29.jpg'},
+  {name:'Bruno Guimarães',club:'Newcastle',pos:'MEI',emoji:'⚡',color:'#f97316',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Bruno_Guimaraes_2022_%28cropped%29.jpg/220px-Bruno_Guimaraes_2022_%28cropped%29.jpg'},
+  {name:'Danilo',club:'Botafogo',pos:'MEI',emoji:'⚡',color:'#f97316',photo:''},
+  {name:'Lucas Paquetá',club:'Flamengo',pos:'MEI',emoji:'⚡',color:'#f97316',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Lucas_Paqueta_2022_%28cropped%29.jpg/220px-Lucas_Paqueta_2022_%28cropped%29.jpg'},
+  {name:'Fabinho',club:'Al-Ittihad',pos:'MEI',emoji:'⚡',color:'#f97316',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Fabinho_2019_%28cropped%29.jpg/220px-Fabinho_2019_%28cropped%29.jpg'},
+  {name:'Raphinha',club:'Barcelona',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/Raphinha_2021_%28cropped%29.jpg/220px-Raphinha_2021_%28cropped%29.jpg'},
+  {name:'Vinícius Jr.',club:'Real Madrid',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Vinicius_Junior_2022_%28cropped%29.jpg/220px-Vinicius_Junior_2022_%28cropped%29.jpg'},
+  {name:'Luiz Henrique',club:'Zenit',pos:'ATA',emoji:'🌟',color:'#a855f7',photo:''},
+  {name:'G. Martinelli',club:'Arsenal',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7a/Gabriel_Martinelli_2022_%28cropped%29.jpg/220px-Gabriel_Martinelli_2022_%28cropped%29.jpg'},
+  {name:'Neymar Jr.',club:'Santos',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Neymar_-_2022_FIFA_World_Cup_%28cropped%29.jpg/220px-Neymar_-_2022_FIFA_World_Cup_%28cropped%29.jpg'},
+  {name:'Endrick',club:'Lyon',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ac/Endrick_Felipe_2024_%28cropped%29.jpg/220px-Endrick_Felipe_2024_%28cropped%29.jpg'},
+  {name:'Matheus Cunha',club:'Man. United',pos:'ATA',emoji:'🌟',color:'#a855f7',
+   photo:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Matheus_Cunha_2022_%28cropped%29.jpg/220px-Matheus_Cunha_2022_%28cropped%29.jpg'},
+  {name:'Rayan',club:'Bournemouth',pos:'ATA',emoji:'🌟',color:'#a855f7',photo:''},
+  {name:'Igor Thiago',club:'Brentford',pos:'ATA',emoji:'🌟',color:'#a855f7',photo:''},
+];
+ 
+// Build squad scroll
+(function(){
+  const scroll=document.getElementById('squad-scroll');
+  SQUAD.forEach(p=>{
+    const card=document.createElement('div');card.className='p-card';
+    const ph=p.photo
+      ?`<img class="p-img" src="${p.photo}" alt="${p.name}" loading="lazy" onerror="this.style.display='none';this.nextSibling.style.display='flex'">`
+      :'';
+    const pl=`<div class="p-placeholder" style="display:${p.photo?'none':'flex'}">${p.emoji}</div>`;
+    card.innerHTML=`${ph}${pl}<div class="p-name">${p.name}</div><div class="p-club">${p.club}</div><div class="p-pos">${p.pos}</div>`;
+    scroll.appendChild(card);
+  });
+})();
+ 
+// ============================================================
+// QUESTIONS with player data for feature card
+// ============================================================
+const QUESTIONS=[
+  {system:'Cardiovascular',color:'#ef4444',
+   player:{name:'Bruno Guimarães',club:'Newcastle · MEI',key:'Bruno Guimarães'},
+   scenario:'O monitor cardíaco de <strong>Bruno Guimarães</strong> mostrou que seu coração estava batendo mais rápido durante o treino. O preparador físico explicou que o sangue precisa circular mais rápido para manter os músculos funcionando.',
+   question:'Qual é a principal função do sangue durante atividades físicas intensas?',
+   opts:[{t:'Produzir energia diretamente dentro dos músculos.',ok:false},{t:'Transportar oxigênio e nutrientes para as células do corpo.',ok:true},{t:'Armazenar o ar utilizado pelos pulmões durante a respiração.',ok:false},{t:'Controlar os movimentos realizados pelas articulações.',ok:false}],
+   ok:'Perfeito! O sangue funciona como um serviço de entrega: leva oxigênio e nutrientes para cada célula do corpo, especialmente para os músculos que estão trabalhando muito!',
+   err:'A resposta correta é B. O sangue é o sistema de transporte do corpo — leva oxigênio e nutrientes para os músculos e retira o CO₂ produzido pelo esforço.'},
+ 
+  {system:'Cardiovascular',color:'#ef4444',
+   player:{name:'Alisson Becker',club:'Liverpool · GK',key:'Alisson'},
+   scenario:'O médico da seleção explicou a <strong>Alisson</strong> como existem vasos sanguíneos responsáveis por levar e trazer o sangue entre o coração e as diferentes partes do organismo.',
+   question:'Quais estruturas fazem parte do sistema de circulação do sangue?',
+   opts:[{t:'Traqueia e pulmões.',ok:false},{t:'Esôfago e intestino.',ok:false},{t:'Veias e artérias.',ok:true},{t:'Rins e ureteres.',ok:false}],
+   ok:'Correto! As artérias levam sangue com oxigênio do coração para o corpo, e as veias trazem o sangue com CO₂ de volta ao coração. Juntos, formam a rede de circulação!',
+   err:'A resposta correta é C. Veias e artérias são os "tubos" do sistema circulatório. As artérias saem do coração e as veias retornam a ele.'},
+ 
+  {system:'Respiratório',color:'#3b82f6',
+   player:{name:'Rayan',club:'Bournemouth · ATA',key:'Rayan'},
+   scenario:'<strong>Rayan</strong> realizou exercícios respiratórios para melhorar sua resistência. O fisiologista explicou que o ar percorre um caminho específico até chegar aos pulmões.',
+   question:'Qual alternativa apresenta corretamente o trajeto do ar?',
+   opts:[{t:'Boca → coração → pulmões.',ok:false},{t:'Nariz → esôfago → pulmões.',ok:false},{t:'Pulmões → traqueia → nariz.',ok:false},{t:'Nariz → traqueia → pulmões.',ok:true}],
+   ok:'Excelente! O ar entra pelo nariz (onde é filtrado e aquecido), passa pela traqueia e chega aos pulmões. É o caminho certo para respirar com eficiência!',
+   err:'A resposta correta é D. O ar segue: Nariz → Traqueia → Pulmões. O esôfago é para alimentos, não para o ar!'},
+ 
+  {system:'Respiratório',color:'#3b82f6',
+   player:{name:'Endrick',club:'Lyon · ATA',key:'Endrick'},
+   scenario:'Após corridas intensas, <strong>Endrick</strong> começou a respirar mais rapidamente. O fisiologista explicou que nos pulmões ocorre um processo chamado <strong>hematose</strong>, essencial durante o exercício.',
+   question:'O que acontece durante a hematose?',
+   opts:[{t:'O sangue transporta ar diretamente para os músculos sem passar pelo coração.',ok:false},{t:'O coração armazena oxigênio para ser utilizado na atividade física.',ok:false},{t:'O oxigênio passa dos pulmões para o sangue, enquanto o gás carbônico é eliminado.',ok:true},{t:'Os pulmões produzem oxigênio para aumentar a força muscular.',ok:false}],
+   ok:'Ótimo! A hematose é a troca gasosa: o oxigênio do ar entra no sangue pelos alvéolos pulmonares e o CO₂ produzido pelos músculos é eliminado. Processo vital!',
+   err:'A resposta correta é C. Na hematose, o oxigênio vai do pulmão para o sangue e o gás carbônico faz o caminho inverso, sendo eliminado na expiração.'},
+ 
+  {system:'Digestório',color:'#f97316',
+   player:{name:'Vinícius Jr.',club:'Real Madrid · ATA',key:'Vinícius Jr.'},
+   scenario:'O nutricionista preparou refeições com alimentos <strong>energéticos</strong>, <strong>construtores</strong> e <strong>reguladores</strong> para <strong>Vinícius Jr.</strong> antes da grande partida.',
+   question:'Qual alternativa apresenta, nessa ordem, um alimento energético, um construtor e um regulador?',
+   opts:[{t:'Frango, arroz e banana.',ok:false},{t:'Batata, alface e ovo.',ok:false},{t:'Arroz, peixe e cenoura.',ok:true},{t:'Maçã, leite e macarrão.',ok:false}],
+   ok:'Perfeito! Arroz é energético (carboidrato), peixe é construtor (proteína que forma músculos) e cenoura é reguladora (vitaminas e fibras que mantêm o corpo funcionando bem)!',
+   err:'A resposta correta é C. Arroz (energético) → Peixe (construtor) → Cenoura (regulador). Cada um tem uma função diferente no corpo!'},
+ 
+  {system:'Digestório',color:'#f97316',
+   player:{name:'Raphinha',club:'Barcelona · ATA',key:'Raphinha'},
+   scenario:'Após a digestão, o organismo de <strong>Raphinha</strong> precisa absorver os nutrientes que serão utilizados durante o jogo.',
+   question:'Qual órgão é responsável por grande parte dessa absorção?',
+   opts:[{t:'Intestino grosso.',ok:false},{t:'Estômago.',ok:false},{t:'Fígado.',ok:false},{t:'Intestino delgado.',ok:true}],
+   ok:'Correto! O intestino delgado tem uma superfície enorme graças a suas dobras e vilosidades, o que permite absorver a maior parte dos nutrientes que o sangue levará para todo o corpo!',
+   err:'A resposta correta é D. O intestino delgado é onde ocorre a maior absorção de nutrientes. Suas paredes têm estruturas especiais (vilosidades) que aumentam muito essa capacidade.'},
+ 
+  {system:'Urinário',color:'#06b6d4',
+   player:{name:'Alisson Becker',club:'Liverpool · GK',key:'Alisson'},
+   scenario:'Após treino em dia muito quente, <strong>Alisson Becker</strong> precisou aumentar a ingestão de água. O médico explicou que órgãos do corpo atuam <strong>filtrando o sangue</strong> e eliminando substâncias pela urina.',
+   question:'Quais órgãos realizam essa função de filtrar o sangue?',
+   opts:[{t:'Intestinos.',ok:false},{t:'Rins.',ok:true},{t:'Artérias.',ok:false},{t:'Pulmões.',ok:false}],
+   ok:'Exato! Os rins são os "filtros" do sangue. Eles removem substâncias desnecessárias e o excesso de água, formando a urina. Filtram cerca de 180 litros de sangue por dia!',
+   err:'A resposta correta é B. Os rins filtram o sangue continuamente, removendo resíduos e regulando o equilíbrio de líquidos e minerais no corpo.'},
+ 
+  {system:'Urinário',color:'#06b6d4',
+   player:{name:'Neymar Jr.',club:'Santos · ATA',key:'Neymar Jr.'},
+   scenario:'Durante o jogo, <strong>Neymar Jr.</strong> perdeu bastante líquido pelo suor. O preparador físico alertou que a hidratação é essencial para o bom desempenho.',
+   question:'Por que a água é tão importante durante atividades físicas intensas?',
+   opts:[{t:'Porque substitui os nutrientes obtidos pelos alimentos.',ok:false},{t:'Porque impede completamente a fadiga muscular durante o exercício.',ok:false},{t:'Porque ajuda a manter o equilíbrio de líquidos e auxilia na eliminação de substâncias do organismo.',ok:true},{t:'Porque diminui imediatamente os batimentos cardíacos.',ok:false}],
+   ok:'Muito bem! A água regula a temperatura, lubrifica as articulações, transporta nutrientes e ajuda os rins a eliminarem resíduos. Sem ela, o corpo não funciona bem!',
+   err:'A resposta correta é C. A água mantém o equilíbrio de líquidos e ajuda a eliminar substâncias — funções essenciais para o desempenho físico e saúde do atleta.'},
+ 
+  {system:'Muscular',color:'#a855f7',
+   player:{name:'Danilo',club:'Flamengo · LAT',key:'Danilo'},
+   scenario:'Após arrancadas intensas, <strong>Danilo</strong> sentiu dores e cansaço nas pernas. O preparador físico explicou que seus músculos estavam sofrendo <strong>fadiga muscular</strong>.',
+   question:'O que pode causar a fadiga muscular durante atividades físicas intensas?',
+   opts:[{t:'O excesso de descanso durante os exercícios.',ok:false},{t:'A diminuição da circulação sanguínea nos ossos.',ok:false},{t:'O grande gasto de energia realizado pelos músculos durante os movimentos.',ok:true},{t:'A interrupção completa da respiração durante a corrida.',ok:false}],
+   ok:'Correto! Quando os músculos gastam toda sua reserva de glicogênio e acumulam resíduos como o ácido lático, ficam fatigados — perdendo força e velocidade!',
+   err:'A resposta correta é C. A fadiga ocorre porque os músculos esgotam suas reservas de energia durante o esforço intenso e acumulam substâncias de desgaste.'},
+ 
+  {system:'Muscular',color:'#a855f7',
+   player:{name:'Gabriel Martinelli',club:'Arsenal · ATA',key:'G. Martinelli'},
+   scenario:'Antes de entrar em campo, <strong>Gabriel Martinelli</strong> realizou alongamentos e aquecimento orientados pelo preparador físico para se preparar para a partida.',
+   question:'Qual é a principal importância do aquecimento muscular antes da atividade física?',
+   opts:[{t:'Impedir os pulmões de acelerarem a respiração durante o exercício.',ok:false},{t:'Preparar os músculos para os movimentos e ajudar na prevenção de lesões.',ok:true},{t:'Diminuir a circulação sanguínea para economizar energia.',ok:false},{t:'Fazer os músculos permanecerem relaxados durante toda a partida.',ok:false}],
+   ok:'Perfeito! O aquecimento aumenta a temperatura e o fluxo sanguíneo nos músculos, tornando-os mais flexíveis e eficientes — e reduzindo muito o risco de distensões e cãibras!',
+   err:'A resposta correta é B. O aquecimento prepara os músculos aumentando a circulação e a temperatura, o que melhora o desempenho e protege contra lesões.'}
+];
+ 
+// ============================================================
+// CROWD GENERATION (SVG, inside #crowd-group)
+// ============================================================
+(function buildCrowd(){
+  const g=document.getElementById('crowd-group');
+  if(!g)return;
+  // Shirts: verde/amarelo/azul/branco (Brasil)
+  const shirts=[['#009c3b','#ffdf00'],['#ffdf00','#002776'],['#002776','#fff'],['#fff','#009c3b'],['#009c3b','#fff'],['#c41e3a','#fff'],['#ff6600','#fff'],['#4b0082','#fff']];
+  const skins=['#c8956c','#8B5E3C','#f0c080','#e09060','#a0522d','#d2691e','#fdbcb4','#704214'];
+  let fans=[];
+ 
+  // Top stand — small fans
+  for(let col=0;col<70;col++){
+    for(let row=0;row<4;row++){
+      const x=50+col*19+row*3;const y=30+row*55;
+      if(x>1350)continue;
+      const sc=shirts[Math.floor(Math.random()*shirts.length)];
+      const sk=skins[Math.floor(Math.random()*skins.length)];
+      const id=`f-t-${col}-${row}`;
+      const fg=document.createElementNS('http://www.w3.org/2000/svg','g');
+      fg.setAttribute('id',id);fg.setAttribute('transform',`translate(${x},${y})`);
+      fg.innerHTML=`
+        <g class="fan-body" style="animation-delay:${(col*0.07+row*0.13)%3}s">
+          <ellipse class="fan-arm-l" cx="-6" cy="-10" rx="3" ry="6" fill="${sc[0]}" style="animation-delay:${(col*0.09)%2}s"/>
+          <ellipse class="fan-arm-r" cx="6" cy="-10" rx="3" ry="6" fill="${sc[0]}" style="animation-delay:${(col*0.11)%2}s"/>
+          <ellipse cx="0" cy="0" rx="6" ry="8" fill="${sc[0]}"/>
+          <circle cx="0" cy="-13" r="5" fill="${sk}"/>
+        </g>`;
+      g.appendChild(fg);fans.push(id);
+    }
+  }
+ 
+  // Left stand rows
+  for(let row=0;row<8;row++){
+    const count=8+row;
+    for(let col=0;col<count;col++){
+      const x=15+col*32+row*8;const y=80+row*55;
+      if(x>365||y>520)continue;
+      const sc=shirts[Math.floor(Math.random()*shirts.length)];
+      const sk=skins[Math.floor(Math.random()*skins.length)];
+      const id=`f-l-${row}-${col}`;
+      const fg=document.createElementNS('http://www.w3.org/2000/svg','g');
+      fg.setAttribute('id',id);fg.setAttribute('transform',`translate(${x},${y}) scale(0.9)`);
+      fg.innerHTML=`
+        <g class="fan-body" style="animation-delay:${(col*0.08+row*0.15)%3}s">
+          <line class="fan-arm-l" x1="-9" y1="-14" x2="-16" y2="-22" stroke="${sc[0]}" stroke-width="5" stroke-linecap="round" style="animation-delay:${(col*0.1)%2}s"/>
+          <line class="fan-arm-r" x1="9" y1="-14" x2="16" y2="-22" stroke="${sc[0]}" stroke-width="5" stroke-linecap="round" style="animation-delay:${(row*0.1)%2}s"/>
+          <ellipse cx="0" cy="0" rx="8" ry="11" fill="${sc[0]}"/>
+          <circle cx="0" cy="-17" r="7" fill="${sk}"/>
+          ${Math.random()>.6?`<rect x="-6" y="-26" width="12" height="5" rx="2" fill="${sc[1]}"/>`:''}
+        </g>`;
+      g.appendChild(fg);fans.push(id);
+    }
+  }
+ 
+  // Right stand rows
+  for(let row=0;row<8;row++){
+    const count=8+row;
+    for(let col=0;col<count;col++){
+      const x=1385-col*32-row*8;const y=80+row*55;
+      if(x<1035||y>520)continue;
+      const sc=shirts[Math.floor(Math.random()*shirts.length)];
+      const sk=skins[Math.floor(Math.random()*skins.length)];
+      const id=`f-r-${row}-${col}`;
+      const fg=document.createElementNS('http://www.w3.org/2000/svg','g');
+      fg.setAttribute('id',id);fg.setAttribute('transform',`translate(${x},${y}) scale(0.9)`);
+      fg.innerHTML=`
+        <g class="fan-body" style="animation-delay:${(col*0.07+row*0.13)%3}s">
+          <line class="fan-arm-l" x1="-9" y1="-14" x2="-16" y2="-22" stroke="${sc[0]}" stroke-width="5" stroke-linecap="round" style="animation-delay:${(col*0.09)%2}s"/>
+          <line class="fan-arm-r" x1="9" y1="-14" x2="16" y2="-22" stroke="${sc[0]}" stroke-width="5" stroke-linecap="round" style="animation-delay:${(row*0.11)%2}s"/>
+          <ellipse cx="0" cy="0" rx="8" ry="11" fill="${sc[0]}"/>
+          <circle cx="0" cy="-17" r="7" fill="${sk}"/>
+          ${Math.random()>.6?`<rect x="-6" y="-26" width="12" height="5" rx="2" fill="${sc[1]}"/>`:''}
+        </g>`;
+      g.appendChild(fg);fans.push(id);
+    }
+  }
+ 
+  window._fans=fans;
+})();
+ 
+function triggerFanGol(){
+  const fans=window._fans;if(!fans)return;
+  fans.forEach((id,i)=>{
+    setTimeout(()=>{
+      const el=document.getElementById(id);if(!el)return;
+      const body=el.querySelector('.fan-body');
+      const la=el.querySelector('.fan-arm-l');
+      const ra=el.querySelector('.fan-arm-r');
+      if(body){body.classList.remove('wave','gol');void body.offsetWidth;body.classList.add('gol');}
+      if(la){la.classList.remove('wave','gol');void la.offsetWidth;la.classList.add('gol');}
+      if(ra){ra.classList.remove('wave','gol');void ra.offsetWidth;ra.classList.add('gol');}
+    },Math.random()*300);
+  });
+}
+function triggerFanWave(){
+  const fans=window._fans;if(!fans)return;
+  const start=Math.floor(Math.random()*fans.length);
+  const len=30+Math.floor(Math.random()*40);
+  for(let i=0;i<len;i++){
+    const idx=(start+i)%fans.length;
+    setTimeout(()=>{
+      const el=document.getElementById(fans[idx]);if(!el)return;
+      const body=el.querySelector('.fan-body');
+      if(body){body.classList.remove('wave');void body.offsetWidth;body.classList.add('wave');}
+    },i*70);
+  }
+}
+setInterval(triggerFanWave,3500);
+ 
+// ============================================================
+// AUDIO ENGINE
+// ============================================================
+let audioCtx,masterGain,musicStarted=false,muted=false;
+function getAudio(){
+  if(!audioCtx){
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    masterGain=audioCtx.createGain();masterGain.gain.value=0.2;masterGain.connect(audioCtx.destination);
+  }
+  return audioCtx;
+}
+ 
+// Synthesis of crowd shouting "GOL!" — layered harmonic voices
+function playCrowdGol(){
+  const ctx=getAudio();if(muted)return;
+  const now=ctx.currentTime;
+ 
+  // ---- CROWD NOISE BURST ----
+  [0,0.06,0.12].forEach(del=>{
+    const bLen=Math.floor(ctx.sampleRate*2.8);
+    const b=ctx.createBuffer(2,bLen,ctx.sampleRate);
+    for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<bLen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/bLen,0.35);}
+    const s=ctx.createBufferSource();s.buffer=b;
+    const bp1=ctx.createBiquadFilter();bp1.type='bandpass';bp1.frequency.value=600;bp1.Q.value=0.4;
+    const bp2=ctx.createBiquadFilter();bp2.type='bandpass';bp2.frequency.value=2000;bp2.Q.value=0.5;
+    const eg=ctx.createGain();eg.gain.value=0;
+    eg.gain.setValueAtTime(0,now+del);
+    eg.gain.linearRampToValueAtTime(0.55,now+del+0.1);
+    eg.gain.setValueAtTime(0.5,now+del+0.7);
+    eg.gain.exponentialRampToValueAtTime(0.001,now+del+2.8);
+    s.connect(bp1);bp1.connect(bp2);bp2.connect(eg);eg.connect(masterGain);
+    s.start(now+del);s.stop(now+del+2.8);
+  });
+ 
+  // ---- VOICES "GOOOL" — choir of sine oscillators ----
+  const voiceFreqs=[150,180,220,260,310,380,450,530];
+  voiceFreqs.forEach((f,i)=>{
+    const o=ctx.createOscillator();o.type='sine';
+    const g=ctx.createGain();
+    // "O" vowel formant shaping with slight vibrato
+    o.frequency.setValueAtTime(f,now+i*0.015);
+    o.frequency.linearRampToValueAtTime(f*1.04,now+0.15);
+    o.frequency.setValueAtTime(f*1.02,now+0.5);
+    o.frequency.setValueAtTime(f*0.98,now+1.2);
+    o.frequency.exponentialRampToValueAtTime(f*0.9,now+2.2);
+    g.gain.setValueAtTime(0,now+i*0.015);
+    g.gain.linearRampToValueAtTime(0.06,now+i*0.015+0.1);
+    g.gain.setValueAtTime(0.055,now+0.6);
+    g.gain.exponentialRampToValueAtTime(0.001,now+2.4);
+    o.connect(g);g.connect(masterGain);
+    o.start(now+i*0.015);o.stop(now+2.5);
+  });
+ 
+  // ---- "G" CONSONANT — brief noise burst ----
+  const gBuf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.08),ctx.sampleRate);
+  const gd=gBuf.getChannelData(0);for(let i=0;i<gd.length;i++)gd[i]=Math.random()*2-1;
+  const gs=ctx.createBufferSource();gs.buffer=gBuf;
+  const ghp=ctx.createBiquadFilter();ghp.type='highpass';ghp.frequency.value=2000;
+  const gg=ctx.createGain();gg.gain.value=0.15;
+  gs.connect(ghp);ghp.connect(gg);gg.connect(masterGain);
+  gs.start(now);gs.stop(now+0.08);
+ 
+  // ---- STADIUM HORN ----
+  [330,440,550].forEach((f,i)=>{
+    const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;
+    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;
+    const g=ctx.createGain();g.gain.value=0;
+    g.gain.setValueAtTime(0,now+i*0.04);
+    g.gain.linearRampToValueAtTime(0.08,now+i*0.04+0.06);
+    g.gain.setValueAtTime(0.07,now+0.55);
+    g.gain.exponentialRampToValueAtTime(0.001,now+0.9);
+    o.connect(lp);lp.connect(g);g.connect(masterGain);
+    o.start(now+i*0.04);o.stop(now+1);
+  });
+ 
+  // ---- WHISTLE ----
+  const w=ctx.createOscillator();w.type='sine';
+  w.frequency.setValueAtTime(2600,now+0.08);
+  w.frequency.linearRampToValueAtTime(2800,now+0.2);
+  w.frequency.setValueAtTime(2600,now+0.45);
+  const wg=ctx.createGain();wg.gain.value=0;
+  wg.gain.setValueAtTime(0,now+0.08);
+  wg.gain.linearRampToValueAtTime(0.05,now+0.13);
+  wg.gain.setValueAtTime(0.05,now+0.48);
+  wg.gain.exponentialRampToValueAtTime(0.001,now+0.65);
+  w.connect(wg);wg.connect(masterGain);w.start(now+0.08);w.stop(now+0.7);
+ 
+  // ---- SPEECH SYNTHESIS "GOL!" (Web Speech API) ----
+  try{
+    if(window.speechSynthesis){
+      window.speechSynthesis.cancel();
+      const ut=new SpeechSynthesisUtterance('Gooool!');
+      ut.lang='pt-BR';ut.rate=0.7;ut.pitch=1.3;ut.volume=1.0;
+      setTimeout(()=>window.speechSynthesis.speak(ut),150);
+    }
+  }catch(e){}
+}
+ 
+// Multiple voices chanting "GOL GOL GOL!" for massive celebration
+function playCrowdGolGrande(){
+  playCrowdGol();
+  setTimeout(playCrowdGol,900);
+  setTimeout(playCrowdGol,1700);
+  try{
+    if(window.speechSynthesis){
+      window.speechSynthesis.cancel();
+      const ut=new SpeechSynthesisUtterance('Gooool! Gooool! Brasil!');
+      ut.lang='pt-BR';ut.rate=0.65;ut.pitch=1.4;ut.volume=1.0;
+      setTimeout(()=>window.speechSynthesis.speak(ut),200);
+    }
+  }catch(e){}
+}
+ 
+// Boo + groan for wrong answer
+function playMissSound(){
+  const ctx=getAudio();if(muted)return;
+  const now=ctx.currentTime;
+  const bLen=Math.floor(ctx.sampleRate*1.4);
+  const b=ctx.createBuffer(1,bLen,ctx.sampleRate);
+  const d=b.getChannelData(0);for(let i=0;i<bLen;i++)d[i]=(Math.random()*2-1)*(1-i/bLen)*0.5;
+  const s=ctx.createBufferSource();s.buffer=b;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=450;
+  const g=ctx.createGain();g.gain.value=0;
+  g.gain.linearRampToValueAtTime(0.2,now+0.08);
+  g.gain.setValueAtTime(0.2,now+0.4);
+  g.gain.exponentialRampToValueAtTime(0.001,now+1.4);
+  s.connect(lp);lp.connect(g);g.connect(masterGain);
+  s.start(now);s.stop(now+1.4);
+  // "Ohhh" groan
+  [240,200,170].forEach((f,i)=>{
+    const o=ctx.createOscillator();o.type='sine';
+    o.frequency.setValueAtTime(f+i*10,now);
+    o.frequency.linearRampToValueAtTime(f-20,now+0.9);
+    const og=ctx.createGain();og.gain.value=0;
+    og.gain.linearRampToValueAtTime(0.04,now+0.08);
+    og.gain.setValueAtTime(0.04,now+0.5);
+    og.gain.exponentialRampToValueAtTime(0.001,now+1);
+    o.connect(og);og.connect(masterGain);
+    o.start(now+i*0.03);o.stop(now+1.1);
+  });
+}
+ 
+// Background music: "Quem não sonhou em ser um jogador de futebol"
+function startMusic(){
+  if(musicStarted)return;musicStarted=true;
+  const ctx=getAudio();
+ 
+  // Stadium ambience
+  const bLen=Math.floor(ctx.sampleRate*4);
+  const ab=ctx.createBuffer(2,bLen,ctx.sampleRate);
+  for(let c=0;c<2;c++){const d=ab.getChannelData(c);for(let i=0;i<bLen;i++)d[i]=(Math.random()*2-1)*0.25*(0.5+0.5*Math.sin(i/ctx.sampleRate));}
+  const as_=ctx.createBufferSource();as_.buffer=ab;as_.loop=true;
+  const alp=ctx.createBiquadFilter();alp.type='lowpass';alp.frequency.value=550;
+  const ag=ctx.createGain();ag.gain.value=0.03;
+  as_.connect(alp);alp.connect(ag);ag.connect(masterGain);as_.start();
+ 
+  // Melody of "Quem não sonhou" — samba/axé feel
+  const mel=[
+    [392,0.3],[392,0.15],[440,0.3],[392,0.3],[349,0.3],[330,0.6],
+    [330,0.3],[330,0.15],[392,0.3],[330,0.3],[294,0.3],[262,0.6],
+    [262,0.3],[294,0.3],[330,0.3],[349,0.3],[392,0.6],[392,0.3],
+    [440,0.3],[494,0.3],[523,0.6],[494,0.3],[440,0.3],[392,0.6],
+    [349,0.3],[349,0.15],[392,0.3],[349,0.3],[330,0.3],[294,0.6],
+    [294,0.3],[330,0.3],[294,0.3],[262,0.3],[247,0.3],[262,0.6],
+    [294,0.3],[330,0.3],[349,0.3],[392,0.3],[440,0.6],[440,0.3],
+    [494,0.3],[440,0.3],[392,0.3],[349,0.3],[330,0.9],
+    [392,0.3],[440,0.3],[494,0.3],[523,0.6],[523,0.3],[523,0.3],
+    [494,0.3],[440,0.3],[392,0.6],[392,0.3],[440,0.3],[392,0.3],
+    [349,0.3],[330,1.2]
+  ];
+ 
+  function playMel(startT){
+    let t=startT;
+    mel.forEach(([freq,dur])=>{
+      // Lead: saw+lowpass (like gaita de boca / accordeon)
+      const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=freq;
+      const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;
+      const g=ctx.createGain();
+      o.connect(lp);lp.connect(g);g.connect(masterGain);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.16,t+0.03);
+      g.gain.setValueAtTime(0.14,t+dur-0.05);
+      g.gain.linearRampToValueAtTime(0,t+dur);
+      o.start(t);o.stop(t+dur);
+      // Harmony (sine, one octave up)
+      const o2=ctx.createOscillator();o2.type='sine';o2.frequency.value=freq*2;
+      const g2=ctx.createGain();o2.connect(g2);g2.connect(masterGain);
+      g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(0.04,t+0.03);g2.gain.linearRampToValueAtTime(0,t+dur);
+      o2.start(t);o2.stop(t+dur);
+      t+=dur;
+    });
+    const total=mel.reduce((s,[,d])=>s+d,0);
+    if(!muted)setTimeout(()=>playMel(ctx.currentTime+0.05),(total-0.1)*1000);
+  }
+ 
+  // Samba drum pattern
+  function samba(startT){
+    const bpm=0.46;
+    function hit(t,freq,dur,vol,type='sine'){
+      const o=ctx.createOscillator();o.type=type;
+      const g=ctx.createGain();
+      o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(freq*.5,t+dur);
+      g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      o.connect(g);g.connect(masterGain);o.start(t);o.stop(t+dur+.01);
+    }
+    function noise(t,dur,vol,hp){
+      const bLen2=Math.floor(ctx.sampleRate*dur);
+      const b2=ctx.createBuffer(1,bLen2,ctx.sampleRate);
+      const d2=b2.getChannelData(0);for(let i=0;i<bLen2;i++)d2[i]=Math.random()*2-1;
+      const s2=ctx.createBufferSource();s2.buffer=b2;
+      const f2=ctx.createBiquadFilter();f2.type='highpass';f2.frequency.value=hp;
+      const g2=ctx.createGain();g2.gain.setValueAtTime(vol,t);g2.gain.exponentialRampToValueAtTime(0.001,t+dur);
+      s2.connect(f2);f2.connect(g2);g2.connect(masterGain);s2.start(t);s2.stop(t+dur);
+    }
+    let t=startT;
+    for(let i=0;i<8;i++){
+      if(i%2===0)hit(t,80,.25,.3);
+      if(i%2===1)noise(t,.1,.12,3000);
+      if(i%4===0)hit(t,600,.06,.07,'square');
+      if(i%4===2)hit(t,800,.06,.05,'square');
+      if(i%4===1||i%4===3)noise(t,.05,.07,6000);
+      t+=bpm;
+    }
+    if(!muted)setTimeout(()=>samba(ctx.currentTime),(8*bpm-0.05)*1000);
+  }
+ 
+  playMel(ctx.currentTime+0.1);
+  samba(ctx.currentTime+0.05);
+}
+ 
+document.getElementById('btn-sound').addEventListener('click',()=>{
+  if(!musicStarted){startMusic();return;}
+  muted=!muted;masterGain.gain.value=muted?0:0.2;
+  document.getElementById('btn-sound').textContent=muted?'🔇':'🔊';
+});
+ 
+// ============================================================
+// GAME LOGIC
+// ============================================================
+let S={qi:0,score:0,lives:3,answered:false,perSystem:{}};
+ 
+function goTo(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+ 
+function startGame(){
+  S={qi:0,score:0,lives:3,answered:false,perSystem:{}};
+  QUESTIONS.forEach(q=>{if(!S.perSystem[q.system])S.perSystem[q.system]={ok:0,total:0};S.perSystem[q.system].total++;});
+  startMusic();renderLives();loadQuestion();
+  document.getElementById('scoreboard').style.display='flex';
+  goTo('s-quiz');
+}
+ 
+function renderLives(){
+  const w=document.getElementById('lives-wrap');w.innerHTML='';
+  for(let i=0;i<3;i++){const s=document.createElement('span');s.className='heart'+(i>=S.lives?' lost':'');s.textContent='❤️';w.appendChild(s);}
+}
+ 
+function getPlayerData(key){
+  return SQUAD.find(p=>p.name===key||p.name.includes(key.split(' ')[0]))||null;
+}
+ 
+function loadQuestion(){
+  const q=QUESTIONS[S.qi];S.answered=false;
+  document.getElementById('q-counter').textContent=`${S.qi+1}/10`;
+  document.getElementById('prog-fill').style.width=(S.qi/10*100)+'%';
+  document.getElementById('score-num').textContent=S.score;
+  document.getElementById('theme-lbl').textContent=`Sistema ${q.system}`;
+  document.getElementById('t-dot').style.background=q.color;
+  document.getElementById('q-card').style.setProperty('--tc',q.color);
+ 
+  // Player feature card
+  const pf=document.getElementById('player-feature');
+  pf.style.setProperty('--ptc',q.color);
+  document.getElementById('pf-name').textContent=q.player.name;
+  document.getElementById('pf-club').textContent=q.player.club;
+  document.getElementById('pf-scenario').innerHTML=q.scenario;
+  const pd=getPlayerData(q.player.key);
+  const imgWrap=document.getElementById('pf-img-wrap');
+  imgWrap.innerHTML='';
+  if(pd&&pd.photo){
+    const img=document.createElement('img');
+    img.className='player-feature-img';img.alt=q.player.name;img.src=pd.photo;
+    img.style.setProperty('--ptc',q.color);
+    img.onerror=()=>{img.remove();const pl=document.createElement('div');pl.className='player-feature-placeholder';pl.style.borderColor=q.color;pl.textContent=pd?pd.emoji:'⚽';imgWrap.appendChild(pl);};
+    imgWrap.appendChild(img);
+  } else {
+    const pl=document.createElement('div');pl.className='player-feature-placeholder';pl.style.borderColor=q.color;pl.textContent=pd?pd.emoji:'⚽';imgWrap.appendChild(pl);
+  }
+ 
+  document.getElementById('q-text').textContent=q.question;
+  const letters=['A','B','C','D'];
+  const ow=document.getElementById('opts');ow.innerHTML='';
+  q.opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');btn.className='opt';btn.id=`opt-${i}`;
+    btn.innerHTML=`<div class="opt-letter">${letters[i]}</div><div class="opt-text">${opt.t}</div><div class="opt-emoji">${opt.ok?'✅':'❌'}</div>`;
+    btn.addEventListener('click',()=>answer(i));ow.appendChild(btn);
+  });
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('btn-next').classList.remove('show');
+}
+ 
+function answer(i){
+  if(S.answered)return;S.answered=true;
+  const q=QUESTIONS[S.qi];const ok=q.opts[i].ok;
+  document.querySelectorAll('.opt').forEach(b=>b.disabled=true);
+  document.getElementById(`opt-${i}`).classList.add(ok?'correct':'wrong');
+ 
+  if(!ok){
+    q.opts.forEach((o,idx)=>{if(o.ok)document.getElementById(`opt-${idx}`).classList.add('correct');});
+    S.lives=Math.max(0,S.lives-1);renderLives();
+    showMissFlash();playMissSound();
+  } else {
+    S.score+=100;
+    if(!S.perSystem[q.system])S.perSystem[q.system]={ok:0,total:0};
+    S.perSystem[q.system].ok++;
+    const sn=document.getElementById('score-num');sn.classList.remove('score-bump');void sn.offsetWidth;sn.classList.add('score-bump');sn.textContent=S.score;
+    showGolOverlay(q.player.name);
+    playCrowdGol();
+    triggerFanGol();
+    showScorePopup('+100');
+    launchConfetti(30);
+    shootBall();
+  }
+ 
+  document.getElementById('feedback').className='feedback show '+(ok?'correct':'wrong');
+  document.getElementById('fb-icon').textContent=ok?'🎉':'💡';
+  document.getElementById('fb-title').textContent=ok?'Goool de conhecimento! 🥅':'Quase lá, cientista!';
+  document.getElementById('fb-body').textContent=ok?q.ok:q.err;
+  const bn=document.getElementById('btn-next');
+  bn.textContent=S.qi+1<QUESTIONS.length?'Próxima Pergunta ➡':'Ver Resultado 🏆';
+  bn.classList.add('show');
+}
+ 
+document.getElementById('btn-next').addEventListener('click',()=>{S.qi++;if(S.qi<QUESTIONS.length)loadQuestion();else showResult();});
+ 
+function showGolOverlay(playerName){
+  const ov=document.getElementById('gol-overlay');
+  document.getElementById('gol-sub-text').textContent=`${playerName||'Brasil'} 🇧🇷⚽`;
+  ov.classList.add('show');
+  setTimeout(()=>ov.classList.remove('show'),900);
+}
+function showMissFlash(){const f=document.createElement('div');f.className='miss-flash';document.body.appendChild(f);setTimeout(()=>f.remove(),700);}
+function showScorePopup(txt){const el=document.createElement('div');el.className='score-popup';el.textContent=txt;document.body.appendChild(el);setTimeout(()=>el.remove(),1300);}
+function shootBall(){
+  const ball=document.createElement('div');ball.className='ball-trail';ball.textContent='⚽';
+  const tx=(Math.random()>.5?1:-1)*(180+Math.random()*200);
+  ball.style.cssText=`left:48%;bottom:45%;--tx:${tx}px;--ty:${-130-Math.random()*100}px;--dur:${.55+Math.random()*.3}s`;
+  document.body.appendChild(ball);setTimeout(()=>ball.remove(),1200);
+}
+ 
+function showResult(){
+  document.getElementById('scoreboard').style.display='none';
+  const pct=S.score/1000;let icon,title,sub,stars,msg;
+  if(pct>=.9){icon='🏆';title='Cientista Campeão!';sub='Desempenho extraordinário!';stars='⭐⭐⭐';msg='Você acertou quase tudo! Seu conhecimento sobre o corpo humano é de nível profissional. O Brasil está em boas mãos!';}
+  else if(pct>=.7){icon='🥇';title='Ótimo Trabalho!';sub='Você está indo muito bem!';stars='⭐⭐⭐';msg='Excelente desempenho! Você domina os sistemas do corpo e sabe como eles funcionam durante o esporte!';}
+  else if(pct>=.5){icon='🥈';title='Bom Resultado!';sub='Continue estudando!';stars='⭐⭐';msg='Você tem boas bases! Revise os sistemas que errou e tente novamente para melhorar ainda mais!';}
+  else{icon='🥉';title='Bom Começo!';sub='Não desista, tente de novo!';stars='⭐';msg='É o começo da sua jornada científica! Revise os conteúdos e tente novamente — você vai evoluir muito!';}
+  document.getElementById('r-icon').textContent=icon;
+  document.getElementById('r-title').textContent=title;
+  document.getElementById('r-sub').textContent=sub;
+  document.getElementById('r-pts').textContent=S.score;
+  document.getElementById('r-max').textContent=`de ${QUESTIONS.length*100} pontos`;
+  document.getElementById('r-stars').textContent=stars;
+  document.getElementById('r-msg').textContent=msg;
+  const systems=[{key:'Cardiovascular',icon:'🫀',color:'#ef4444'},{key:'Respiratório',icon:'🫁',color:'#3b82f6'},{key:'Digestório',icon:'🥗',color:'#f97316'},{key:'Urinário',icon:'💧',color:'#06b6d4'},{key:'Muscular',icon:'💪',color:'#a855f7'}];
+  const grid=document.getElementById('systems-grid');grid.innerHTML='';
+  systems.forEach(sys=>{
+    const data=S.perSystem[sys.key]||{ok:0,total:2};
+    const p=data.total?(data.ok/data.total)*100:0;
+    grid.innerHTML+=`<div class="sys-card"><div class="sys-icon">${sys.icon}</div><div style="flex:1"><div class="sys-name">Sistema ${sys.key}</div><div style="font-size:10px;color:rgba(255,255,255,.45);margin-bottom:4px;font-weight:800">${data.ok}/${data.total} corretas</div><div class="sys-bar-track"><div class="sys-bar-fill" style="width:${p}%;background:${sys.color}"></div></div></div></div>`;
+  });
+  goTo('s-result');launchConfetti(90);triggerFanGol();playCrowdGolGrande();
+}
+ 
+function restart(){document.getElementById('scoreboard').style.display='flex';startGame();}
+ 
+function launchConfetti(n){
+  const cols=['#fbbf24','#22c55e','#3b82f6','#ef4444','#a855f7','#ffffff','#f97316','#009c3b','#ffdf00'];
+  for(let i=0;i<n;i++){
+    setTimeout(()=>{
+      const p=document.createElement('div');p.className='cfp';
+      const size=6+Math.random()*10;
+      const rd=(Math.random()>.5?1:-1)*360*(1+Math.random());
+      p.style.cssText=`left:${Math.random()*100}%;top:-14px;background:${cols[Math.floor(Math.random()*cols.length)]};--d:${2+Math.random()*2}s;--dl:${Math.random()*.3}s;--r:${rd}deg;width:${size}px;height:${size}px;border-radius:${Math.random()>.5?'50%':'3px'}`;
+      document.body.appendChild(p);setTimeout(()=>p.remove(),4500);
+    },i*28);
+  }
+}
+</script>
+</body>
+</html>
